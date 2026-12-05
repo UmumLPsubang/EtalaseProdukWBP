@@ -255,16 +255,12 @@ Divisi Pemasyarakatan Kanwil Kemenimipas Jawa Barat mengoordinasikan 33 bengkel 
       : `${formatRupiah(harga)} \u2013 ${formatRupiah(hargaMaks)}`;
   }
 
-  // Produk dianggap bisa dipesan bila punya setidaknya satu saluran: nomor
-  // WhatsApp UPT-nya, atau tautan ke salah satu marketplace.
-  function bisaDipesan(p) {
-    return Boolean(
-      (p.upt && p.upt.whatsapp) ||
-      (p.shopee_link && p.shopee_link.startsWith("https://")) ||
-      (p.tokopedia_link && p.tokopedia_link.startsWith("https://")) ||
-      (p.grab_link && p.grab_link.startsWith("https://")) ||
-      (p.gofood_link && p.gofood_link.startsWith("https://"))
-    );
+  // Berapa banyak saluran pemesanan yang dimiliki produk ini: nomor WhatsApp
+  // UPT-nya, dan tautan ke tiap marketplace. Nilainya 0 sampai 5.
+  function jumlahSaluran(p) {
+    const tautan = [p.shopee_link, p.tokopedia_link, p.grab_link, p.gofood_link];
+    return (p.upt && p.upt.whatsapp ? 1 : 0)
+      + tautan.filter((t) => t && t.startsWith("https://")).length;
   }
 
   function renderActionButtons(p) {
@@ -409,15 +405,17 @@ Divisi Pemasyarakatan Kanwil Kemenimipas Jawa Barat mengoordinasikan 33 bengkel 
     // stabil, jadi produk tanpa penjualan tetap mempertahankan urutan semula
     // (terbaru lebih dulu).
     // Urutan tampil, dari yang paling menentukan:
-    //   1. Produk yang BISA DIPESAN lebih dulu. Kartu tanpa saluran pemesanan
-    //      hanya menampilkan keterangan "nomor belum tersedia", dan sederet
-    //      kartu seperti itu di layar pertama membuat portal tampak mangkrak.
-    //   2. Di antara yang bisa dipesan, yang terlaris di atas.
+    //   1. Makin banyak saluran pemesanan, makin atas. Produk dengan dua atau
+    //      lebih cara memesan tampil lebih dulu daripada yang hanya satu, dan
+    //      yang tanpa saluran sama sekali turun paling bawah -- sederet kartu
+    //      yang tidak bisa dipesan di layar pertama membuat portal tampak
+    //      mangkrak.
+    //   2. Pada jumlah saluran yang sama, yang terlaris di atas.
     //   3. Sisanya mengikuti urutan semula (terbaru lebih dulu), karena sort()
     //      di JavaScript bersifat stabil.
     produkTerurut = [...allProduk].sort((a, b) => {
-      const kontak = Number(bisaDipesan(b)) - Number(bisaDipesan(a));
-      if (kontak !== 0) return kontak;
+      const saluran = jumlahSaluran(b) - jumlahSaluran(a);
+      if (saluran !== 0) return saluran;
       return (terlarisByProduk.get(b.id) || 0) - (terlarisByProduk.get(a.id) || 0);
     });
 
