@@ -401,21 +401,27 @@ Divisi Pemasyarakatan Kanwil Kemenimipas Jawa Barat mengoordinasikan 33 bengkel 
 
     terlarisByProduk = await ambilTerlaris();
 
-    // Produk terlaris diangkat ke urutan teratas. sort() di JavaScript bersifat
-    // stabil, jadi produk tanpa penjualan tetap mempertahankan urutan semula
-    // (terbaru lebih dulu).
-    // Urutan tampil, dari yang paling menentukan:
-    //   1. Makin banyak saluran pemesanan, makin atas. Produk dengan dua atau
-    //      lebih cara memesan tampil lebih dulu daripada yang hanya satu, dan
-    //      yang tanpa saluran sama sekali turun paling bawah -- sederet kartu
-    //      yang tidak bisa dipesan di layar pertama membuat portal tampak
-    //      mangkrak.
-    //   2. Pada jumlah saluran yang sama, yang terlaris di atas.
-    //   3. Sisanya mengikuti urutan semula (terbaru lebih dulu), karena sort()
-    //      di JavaScript bersifat stabil.
+    // Nilai urut = jumlah saluran pemesanan + 1 bila produk termasuk terlaris.
+    //
+    // Dua hal ditimbang sekaligus. Banyaknya saluran menentukan dasar, supaya
+    // layar pertama tidak penuh kartu yang tidak bisa dipesan. Status terlaris
+    // menambah satu tingkat, supaya produk yang benar-benar laku tetap naik
+    // ketika penjualannya mulai tercatat -- tanpa bonus ini, barang paling
+    // laris sekalipun kalah dari produk mana pun yang punya satu tautan.
+    //
+    // Bonusnya sengaja hanya satu, bukan lebih: cukup menaikkan satu tingkat,
+    // tidak sampai melompati produk yang jauh lebih mudah dipesan. Cakupannya
+    // juga kecil dengan sendirinya -- terlarisByProduk hanya memuat 6 produk
+    // teratas, jadi bonus ini tidak pernah mengacak seluruh katalog.
+    const skorUrut = (p) =>
+      jumlahSaluran(p) + ((terlarisByProduk.get(p.id) || 0) > 0 ? 1 : 0);
+
+    // Pada nilai sama, yang penjualannya lebih banyak di atas. Sisanya
+    // mengikuti urutan semula (terbaru lebih dulu), karena sort() di
+    // JavaScript bersifat stabil.
     produkTerurut = [...allProduk].sort((a, b) => {
-      const saluran = jumlahSaluran(b) - jumlahSaluran(a);
-      if (saluran !== 0) return saluran;
+      const skor = skorUrut(b) - skorUrut(a);
+      if (skor !== 0) return skor;
       return (terlarisByProduk.get(b.id) || 0) - (terlarisByProduk.get(a.id) || 0);
     });
 
